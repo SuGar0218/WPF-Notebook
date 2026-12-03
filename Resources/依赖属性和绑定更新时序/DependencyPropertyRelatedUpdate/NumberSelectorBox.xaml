@@ -1,0 +1,31 @@
+﻿<UserControl
+	x:Class="DependencyPropertyRelatedUpdate.NumberSelectorBox"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:local="clr-namespace:DependencyPropertyRelatedUpdate"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:DataContext="{d:DesignInstance local:NumberSelectorViewModel}"
+	mc:Ignorable="d">
+
+	<Grid x:Name="contentRoot">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="*" />
+			<RowDefinition Height="auto" />
+		</Grid.RowDefinitions>
+
+		<ListBox Grid.Row="0" ItemsSource="{Binding Items, Mode=OneWay}">
+			<ListBox.ItemTemplate>
+				<DataTemplate DataType="local:NumberSelectorItemViewModel">
+					<CheckBox Content="{Binding Number, Mode=OneTime}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+				</DataTemplate>
+			</ListBox.ItemTemplate>
+		</ListBox>
+
+		<Button
+			Grid.Row="1"
+			Command="{Binding CompleteCommand}"
+			Content="完成" />
+	</Grid>
+
+</UserControl>
