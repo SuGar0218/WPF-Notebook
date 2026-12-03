@@ -1,8 +1,6 @@
-# TextBox
+# TextBox 检测文本变化
 
-## 检测文本变化
-
-**重要 API**
+## 重要 API
 
 - [TextCompositionManager.PreviewTextInputStart 附加事件](https://learn.microsoft.com/zh-cn/dotnet/api/system.windows.input.textcompositionmanager.previewtextinputstart)
 - [TextCompositionManager.PreviewTextInput 附加事件](https://learn.microsoft.com/zh-cn/dotnet/api/system.windows.input.textcompositionmanager.previewtextinput)
@@ -13,7 +11,7 @@
 
 我们的目的是，区分输入法输入过程造成的文本变化，从而处理“真正的”文本变化事件。
 
-### 参考源代码
+## 参考源代码
 
 关于这个问题，WPF 内置控件 ComboBox 是如何解决的？对 ComboBox 设置以下属性：
 
@@ -23,7 +21,7 @@
 
 ComboBox 支持输入文本，自动根据文本搜索选项。如果使用 Windows 自带的拼音输入法，会发现自动搜索行为发生在输入法完成输入后，并非像 TextChanged 事件一样只要有文字输入就触发。[源代码](https://github.com/dotnet/wpf/blob/7f005faa89e79b0b1fa1cb2c21283bab7916c092/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/ComboBox.cs#L642)中的做法是处理 TextBox.PreviewTextInput 事件：
 
-``` C#
+```csharp
 // When the IME composition we're waiting for completes, run the text search logic
 private void OnEditableTextBoxPreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
 {
@@ -47,7 +45,7 @@ WPF 所有 UIElement 的派生类都有 [TextInput](https://learn.microsoft.com/
 
 源代码通过 TextComposition 类对象的 Stage 属性判断当前输入法是否完成输入，但 [TextComposition.Stage](https://github.com/dotnet/wpf/blob/7f005faa89e79b0b1fa1cb2c21283bab7916c092/src/Microsoft.DotNet.Wpf/src/PresentationCore/System/Windows/Input/TextComposition.cs#L361) 是 WPF 的内部属性，虽然我们无法使用，但可以感觉到判断输入法是否输入完成这件事与 [TextComposition](https://learn.microsoft.com/zh-cn/dotnet/api/system.windows.input.textcomposition) 和 TextInput 之类的事件有关。
 
-### 结论
+## 结论
 
 [UIElement.TextInput](https://learn.microsoft.com/zh-cn/dotnet/api/system.windows.uielement.textinput) 事件在文档中提到它是 [TextCompositionManager.TextInput 附加事件](https://learn.microsoft.com/zh-cn/dotnet/api/system.windows.input.textcompositionmanager.textinput) 的“别名”，顺着这个信息找过去就能找到这两个附加事件：
 
@@ -56,9 +54,9 @@ WPF 所有 UIElement 的派生类都有 [TextInput](https://learn.microsoft.com/
 
 通过 Windows 自带输入法输入法输入时，开始输入正好对应 TextComposition 开始，结束输入正好对应 TextComposition 完成。只需要一个标记变量即可在 TextChanged 中区分文本有没有“真的”变化。
 
-### 验证
+## 验证
 
-``` xml
+```xml
 <TextBox
     x:Name="PART_TextTextBox"
     TextChanged="OnTextChanged"
@@ -66,7 +64,7 @@ WPF 所有 UIElement 的派生类都有 [TextInput](https://learn.microsoft.com/
     TextCompositionManager.PreviewTextInput="OnTextCompositionManagerPreviewTextInput" />
 ```
 
-``` C#
+```csharp
 private bool _isTextComposing;
 
 private void OnTextChanged(object sender, TextChangedEventArgs e)
@@ -91,7 +89,7 @@ private void OnTextCompositionManagerPreviewTextInput(object sender, TextComposi
 }
 ```
 
-### 封装
+## 封装
 
 封装一个 TextBoxInputMonitor 类，通过[附加依赖属性](https://learn.microsoft.com/zh-cn/dotnet/desktop/wpf/properties/attached-properties-overview)和[附加事件](https://learn.microsoft.com/zh-cn/dotnet/desktop/wpf/events/attached-events-overview)的方式提供：
 
@@ -103,7 +101,8 @@ private void OnTextCompositionManagerPreviewTextInput(object sender, TextComposi
 这个类的设计是，通过 TextBoxInputMonitor.IsEnabled 附加属性决定是否为指定 TextBox 启用该功能，如果启用，将订阅相关事件，如果禁用，将取消订阅相关事件。核心功能和启用禁用分别写在了两个文件中。
 
 TextBoxInputMonitor.cs
-``` C#
+
+```csharp
 public partial class TextBoxInputMonitor : IDisposable
 {
     public TextBoxInputMonitor(TextBoxBase textBox)
@@ -209,7 +208,8 @@ public partial class TextBoxInputMonitor : IDisposable
 ```
 
 TextBoxInputMonitorEnable.cs
-``` C#
+
+```csharp
 public partial class TextBoxInputMonitor
 {
     public static bool GetIsEnabled(TextBoxBase target) => (bool) target.GetValue(IsEnabledProperty);
@@ -240,9 +240,9 @@ public partial class TextBoxInputMonitor
 }
 ```
 
-### 测试
+## 测试
 
-``` xml
+```xml
 <StackPanel>
     <TextBox
         x:Name="testTextBox"
@@ -254,7 +254,7 @@ public partial class TextBoxInputMonitor
 </StackPanel>
 ```
 
-``` C#
+```csharp
 private void OnTextReallyChanged(object sender, RoutedEventArgs e)
 {
     if (sender is TextBox textBox)
@@ -281,7 +281,7 @@ private void OnChangeTextButtonClick(object sender, RoutedEventArgs e)
 
 在 Visual Studio 调试启动，使用 Windows 自带拼音输入法输入“中文”，输出窗格显示：
 
-``` txt
+```txt
 InputMethodEditingStart
 InputMethodEditingComplete
 TextReallyChanged: 中文
@@ -289,6 +289,6 @@ TextReallyChanged: 中文
 
 点击按钮改变文本，输出窗格显示：
 
-``` txt
+```txt
 TextReallyChanged: Lorem ipsum
 ```
